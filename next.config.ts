@@ -1,14 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Build a fully static site into `out/`
+  output: "export",
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "avatars.githubusercontent.com",
-        pathname: "/u/**",
-      },
-    ],
+    // Image optimisation needs a server, which a static export doesn't have
+    unoptimized: true,
   },
 };
 

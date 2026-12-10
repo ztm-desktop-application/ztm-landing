@@ -47,16 +47,26 @@ const profiles: Record<string, Profile> = {
   },
 };
 
+// Fetched once at build time, so the list updates whenever the site is rebuilt
 async function getContributors(): Promise<GitHubContributor[]> {
+  // Optional: a GitHub token avoids the 60 requests/hour limit for anonymous
+  // requests, which shared build servers (e.g. Cloudflare) can run into.
+  const token = process.env.GITHUB_TOKEN;
   try {
     const res = await fetch(
       "https://api.github.com/repos/ztm-desktop-application/ztm-desktop/contributors",
-      { next: { revalidate: 3600 } },
+      token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
     );
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.warn(
+        `Contributors: GitHub API returned ${res.status}; building without contributors.`,
+      );
+      return [];
+    }
     const data: GitHubContributor[] = await res.json();
     return data.filter((c) => c.type === "User");
-  } catch {
+  } catch (error) {
+    console.warn("Contributors: GitHub API request failed;", error);
     return [];
   }
 }
@@ -104,7 +114,8 @@ function ContributorCard({
       <CardContent>
         <div className="rounded-full bg-linear-to-br from-violet-500 via-fuchsia-500 to-cyan-400 p-0.5">
           <Image
-            src={contributor.avatar_url}
+            // Ask GitHub for a 2x-sized avatar, since images aren't resized at build
+            src={`${contributor.avatar_url}&s=192`}
             alt=""
             width={96}
             height={96}
